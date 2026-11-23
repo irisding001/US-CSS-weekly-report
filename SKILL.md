@@ -1,12 +1,12 @@
 ---
 name: US-CCS-weekly-report
-description: US CSS 团队周报生成器（12人 Conversion CS Team，四模块：LC/Phone/Email/Outbound）。自动拉取 BI 数据，生成 HTML 周报，推送 GitHub Pages + 飞书通知。当用户提到"周报"、"weekly report"、"CSS 周报"、"填周报"、"写周报"时使用。
+description: US CSS 团队周报生成器（9人 Conversion CS Team，四模块：LC/Phone/Email/Outbound）。自动拉取 BI 数据，生成 HTML 周报，推送 GitHub Pages + 飞书通知。当用户提到"周报"、"weekly report"、"CSS 周报"、"填周报"、"写周报"时使用。
 ---
 
 # US CSS Weekly Report
 
 周期：**周五 ~ 周四（北京时间 UTC+8）**  
-团队：jacelynlim / terrychen / muhamadfaisal / calventan / azamuddin / jeanliew / whitneylee / alvinsim / zaydentan / vincentyew / wilsonwong / zyonnleong
+团队（9人，自 2026-11 起）：jacelynlim / terrychen / muhamadfaisal / azamuddin / jeanliew / whitneylee / alvinsim / zaydentan / wilsonwong
 
 > ⚠️ **仓库区分（严禁推错）**  
 > - 本 skill（`US-CCS-weekly-report`）→ 仓库 `US-CSS-weekly-report`（周五~周四，`https://github.com/irisding001/US-CSS-weekly-report`）  
@@ -54,7 +54,7 @@ node C:/Users/irisding/run_report.js \
 - 每步完成后校验 section 唯一性 + 哨兵注入次数
 - 输出文件：`%USERPROFILE%\weekly_report_{weekStart}_{weekEndMMdd}.html`
 
-> 只需手动预填 `inject_wow_kpi.js` 中的 `monthlyPC`/`lastWeekChannel`/`thisWeekChannel`，其余全自动。
+> 只需手动预填 `inject_wow_kpi.js` 中的 `monthlyPC`，其余全自动（WoW 从本周+上周报告自动抓取）。
 
 ---
 
@@ -78,7 +78,7 @@ node "C:\Users\irisding\.claude\skills\US-CCS-weekly-report\run.js" \
   [--monthly-pc-kpi N]
 ```
 
-`--monthly-pc-kpi`：当月PC目标，默认 `80`。月度变动时传入，否则可省略。
+`--monthly-pc-kpi`：当月个人PC目标，**每月手动确认**（Sep 2026 = 100）。月度变动时传入，否则用上月值。
 
 输出：`%USERPROFILE%\weekly_report_{weekStart}_{weekEndMMdd}.html`
 
@@ -90,14 +90,58 @@ node "C:\Users\irisding\.claude\skills\US-CCS-weekly-report\run.js" \
 
 ---
 
+## Step 1.2：本周重点 Highlights 区块（手工写入，2026-11-14 新增）
+
+**位置：** 本周概览 chip 栏之后、Channel Team Summary 之前
+
+**内容结构（团队视角，非个人）：**
+
+1. **业绩进度**
+   - 季度 PC 合计 / 季度 KPI 目标（达成率%），对比季度时间进度
+   - 季度净入资达成率
+   - 周总 PC + WoW 变化（咨询 PC + 外呼转化 PC 分别说明）
+   - 全队月度 PC 达标人数 / 追赶人数
+
+2. **渠道与外呼**
+   - 综合 CSAT + 各渠道 CSAT（达标/异常）
+   - 外呼跟进量 + 有效跟进量 WoW 变化
+   - 渠道工单合计 WoW 变化
+   - 预警项（如有）
+
+**规则：**
+- 团队进度用季度 KPI，个人进度用月度 KPI
+- 落后 / 下滑 / 预警项必须 **加粗标红**（HTML 用 `<span style="color:#dc2626;font-weight:700">`，飞书卡片用 `<font color="red">**...**</font>`）
+- 数据来源：季度 PC = BI card `xf5c0a2b883c4467185b5079`（page e44cbeaa851f442ac80c5984）的 PC 达成率字段，用报告截止日数据
+- 季度 KPI 目标 = 1972（`run.js` 中 `QUARTERLY_PC_TARGET`）
+- 季度时间进度 = Q4 已过天数 / 92（10/11/12 月共 92 天）
+- **目前手工写入，未脚本化**
+
+---
+
 ## Step 1.5：注入 WoW + KPI（inject_wow_kpi.js）
 
-每周更新 `monthlyPC`、`lastWeekChannel`、`thisWeekChannel`（`lastWeekIndividual` 已移除，不再注入 Individual Summary WoW）：
+每周只需手动更新 `monthlyPC`（月度个人 PC）。`lastWeekChannel` / `thisWeekChannel` / `lastWeekOB` / `thisWeekOB` 已改为**自动从本周报告 + 上周报告文件抓取**，不再硬编码：
 
-**注意：**
-- WoW 箭头只注入渠道汇总表（合计/在线/电话/邮件4行），Individual Summary 表不加 WoW
+- 本周报告路径 = 传入的 `process.argv[2]`
+- 上周报告自动从 `C:/Users/irisding/us-css-weeklyreport/` 目录下按文件名日期排序，取早于本周_start 的最近一份
+
+**WoW 注入范围（自动）：**
+- **Channel Team Summary 4 行 × 3 列 = 12 个 WoW**：合计/在线/电话/邮件 各行的工单量 / 咨询PC / 满意度
+- **转化业务汇总表 4 个 WoW**：外呼跟进量 / 有效跟进量 / 有效跟进率 / 周外呼转化PC（月总PC 不对比）
+- Individual Summary 表不加 WoW（skill 规则）
 - Individual Breakdown 列标注：**彩色字体**（非色点）；满意度 <84% 标红字；接通率/FCR/SLA：底部值红字、顶部值绿字，仅当 colMin < colMax 时才标；全列相同不标
 - 外呼表各业绩列：顶部值绿字 / 底部值红字，inline style，不再用 rank-top/rank-bot CSS class
+- **幂等性**：脚本重复运行时自动清除已有 WoW spans，不会重复插入
+
+**月度 KPI 相关（每月手动更新脚本顶部两个常量）：**
+
+| 常量 | 说明 | Sep 2026 |
+|------|------|----------|
+| `MONTHLY_PC_KPI` | 个人月度PC目标 | `100` |
+| `WEEK_END_DATE` | 本周结束日期（YYYY-MM-DD） | 每周更新 |
+
+**KPI达成标红逻辑：** `KPI达成%` < `时间进度%`（weekEnd当月已过天数 / 当月天数）  
+例：Sep 10 → 时间进度 = 10/30 = 33.3%，达成 < 33.3% 标红
 
 ```bash
 node C:/Users/irisding/inject_wow_kpi.js [report_path]
@@ -107,7 +151,8 @@ node C:/Users/irisding/inject_wow_kpi.js [report_path]
 
 ## Step 1.6：各渠道近6周趋势（inject_channel_trend.js）
 
-自动从 BI + USCM 抓取过去6周的渠道工单量/CSAT/外呼数据，插入 Section 一"各渠道近6周趋势"三图（工单量 / 转化PC / 满意度）。  
+自动从 BI + USCM 抓取过去6周的渠道工单量/外呼数据，插入 Section 一"各渠道近6周趋势"**两图**（工单量 / 转化趋势）。  
+**⚠️ CSAT 趋势图已从 Section 一移除**，CSAT combo chart 只在 Section 二（满意度分析）由 `patch_auto.js` 生成。  
 **无需手动修改数据**，每周只需传入正确的 `--week-start` 即可：
 
 ```bash
@@ -116,9 +161,11 @@ node C:/Users/irisding/inject_channel_trend.js --week-start YYYY-MM-DD
 
 **重要**：此脚本同时写出 `C:/Users/irisding/csat_trend_data.json`，供后续 `patch_auto.js` 读取渠道 CSAT 数据。**必须在 `patch_auto.js` 之前运行。**
 
-**chart-conv PC 趋势图包含两条线：**
+**转化趋势图（chart-conv）包含：**
 - 橙色虚线：外呼转化PC（外呼+SMS，从 pbb45c BI card 实时抓取）
 - 绿色实线：总PC（外呼转化PC + 咨询PC，从 USCM total_pc 获取）
+- 灰色柱：总跟进量（含数值标注）
+- 蓝色柱：有效跟进量（含数值标注）
 
 ⚠️ 依赖 `DATA_COOKIE`（`uIdToken` 约2周有效）+ `USCM_COOKIE`。若出现 401，更新 Cookie 后重跑。
 
@@ -135,6 +182,11 @@ node "C:/Users/irisding/patch_neg_cards.js" \
 ```
 
 未知分类 ID → USCM 截图匹配后补入 `CAT_NAME`，同步更新 memory `ws_category_ids.md`。
+
+**不满意工单分布区块布局（CSS grid 双列）：**
+- 左列：渠道分布（在线LC / 电话Phone / 邮件Email）— 标准表格，合计/不满意/糟糕三列
+- 右列：二级分类集中情况（Top 6）— 同格式表格
+- 两表并排，`display:grid;grid-template-columns:1fr 1fr;gap:16px`
 
 ---
 
@@ -156,11 +208,12 @@ node C:/Users/irisding/patch_auto.js --week-start YYYY-MM-DD
 - 有效转化率月 Eff. Conv%
 - vincentyew 自动排除（自 2026-08-14 起）
 
-**② 近6周 CSAT combo 图**（Section 三）  
+**② 近6周 CSAT combo 图**（Section 二）  
 从 workspace `GetBadEvaluations` 并发抓取近6周评价数据，自动计算：
 - 每周总评价量（totalTx）、负评量（negTx）、综合 CSAT%
 - 渠道 CSAT 折线从 `csat_trend_data.json` 读取（inject_channel_trend.js 生成）
-- 生成 SVG combo 图（总评价量柱 + 负评量柱 + CSAT 折线）注入 Section 三
+- 生成 SVG combo 图（总评价量柱 + 负评量柱 + CSAT 折线）注入 Section 二
+- 在线/电话/邮件折线每个数据点均显示 CSAT% 数值标注
 
 **③ 满意度小结**（自动生成文字）  
 - CSAT 达标与否 + 与上周对比
@@ -188,13 +241,13 @@ node C:/Users/irisding/patch_auto.js --week-start YYYY-MM-DD
 打开 HTML 逐项确认，**任意异常停下来问用户，不得推送：**
 
 **数据存在性（不得缺失）：**
-- 个人/月度咨询PC（12人）大部分 > 0
+- 个人/月度咨询PC（10人）大部分 > 0
 - 渠道PC合计不为 0
 - 团队工单量（LC/Phone/Email）均 > 0
 - 外呼跟进量/转化PC > 0
 - Email CSAT 在 40%~100%
-- 第三节末有不满意工单明细表（折叠状态），分类列显示文字名称
-- Individual Breakdown 所有 12 人均有数据，无空白行
+- Section 二末有不满意工单明细表（折叠状态），分类列显示文字名称；分布区左渠道右分类双列
+- Individual Breakdown 所有 10 人均有数据，无空白行
 - Section 三有满意度小结文字（非空）+ combo chart（有数据点）
 
 **数据一致性（不得冲突）：**
@@ -220,7 +273,7 @@ node C:/Users/irisding/patch_auto.js --week-start YYYY-MM-DD
 - **表格布局**：列数、列宽与上周一致；无列内容溢出或截断
 - **间距**：各 Section 之间 padding/margin 与上周一致，无异常压缩或撑开
 - **字体大小**：表头、数据行、小标签字号与上周一致
-- **图表**：趋势图（Section 一）、CSAT combo chart（Section 三）与上周尺寸一致，数据点可见、无空白图
+- **图表**：趋势图（Section 一）、CSAT combo chart（Section 二末）与上周尺寸一致，数据点可见、无空白图
 - **内容不重叠**：SVG/图表内文字不遮挡，柱图/折线不超出边框
 - **颜色标注**：彩色字体（绿/红 inline style）位置与上周一致，无多余标注也无漏标
 - **折叠组件**：不满意工单明细默认折叠（`<details>` 未展开）
@@ -233,7 +286,7 @@ node C:/Users/irisding/patch_auto.js --week-start YYYY-MM-DD
   - 电话 CSAT 卡片：agent 名字 + CSAT 值是否本周数据（非上周名单）
   - 在线 FCR 卡片：agent 名字 + FCR 值是否本周数据
   - 月度有效转化率卡片：低转化 agent 名单和比值是否本周数据
-- **Section 三 满意度小结**：
+- **Section 二 满意度小结**（CSAT combo chart 上方）：
   - CSAT% 是否本周实际值
   - 渠道分布（LC/Phone/Email 负评条数）是否对应本周
   - 负评集中 agent 名单是否本周负评数据
@@ -307,11 +360,72 @@ git push origin main
 > ⚠️ **必须等 GitHub Pages 部署完成**（访问 URL 确认页面有数据）后再发飞书通知，否则用户点开是 404。  
 > ⚠️ **发飞书前复查历史报告列表**：访问 GitHub Pages 首页，确认历史报告完整连续、周期全部为周五开始，无异常才发通知。
 
-更新 `send_weekly_notify.js` 中 `REPORT_URL` 和 `WEEK_RANGE`，等 Iris 确认后：
+### 飞书 Bot 配置（严禁混淆）
 
+| 项目 | 值 |
+|------|-----|
+| Bot 名称 | `us-ccs-weekly-report`（app bot，非 webhook） |
+| App ID | `cli_aa99822db9b8dbd6` |
+| App Secret | `yiIYZ76vvf0DtGiwAiWl2cxEa0FTvXyC` |
+| lark-cli profile | `us-ccs` |
+| 推送群 | US CSS Weekly Report（`oc_6b53fdf35d29e9203579c4fc7b70acde`） |
+| Iris open_id | `ou_423989c914515582660dfef99848b0e7` |
+
+> ⚠️ **绝对禁止** 使用 `b26105dd` webhook — 那是 weeklyperformance 群（Mon-Sun），不是本群。
+
+**profile 丢失时重建：**
 ```bash
-node C:/Users/irisding/us-css-weeklyreport/send_weekly_notify.js oc_6b53fdf35d29e9203579c4fc7b70acde
+echo "yiIYZ76vvf0DtGiwAiWl2cxEa0FTvXyC" | lark-cli profile add --name us-ccs --app-id cli_aa99822db9b8dbd6 --app-secret-stdin
 ```
 
-**推送群固定为 "US CSS Weekly Report" 群**（chat_id: `oc_6b53fdf35d29e9203579c4fc7b70acde`），不要发到其他群。  
-发给 Iris 个人加参数：`ou_423989c914515582660dfef99848b0e7`
+### 卡片模板（send_weekly_notify.js）
+
+每周需手动更新 3 处字段：
+
+| 字段 | 说明 | 本周示例（1113-1119） |
+|------|------|----------------------|
+| `REPORT_URL` | 报告 GitHub Pages URL | `weekly_report_2026-11-13_1119.html` |
+| `WEEK_RANGE` | 周期范围 | `Nov 13 – Nov 19, 2026` |
+| Highlights lark_md 文本 | 本周重点（业绩进度 + 渠道与外呼） | 见下方模板 |
+
+**卡片结构：**
+- header（blue template）：`US CSS Weekly Report | ${WEEK_RANGE}`
+- div lark_md：`**📊 本周重点 Highlights**` + 业绩进度 + 渠道与外呼
+- hr
+- div lark_md：`完整报告含 Individual Summary、外呼排名、CSAT 趋势、不满意工单明细、本周重点工作与下周计划`
+- action：2 按钮（查看周报 View Report / 历史周报 History）
+
+**Highlights 文本模板（复制后填本周数据）：**
+
+```
+**📊 本周重点 Highlights**
+
+**业绩进度**
+· 季度 PC {季PC数} / 1972（{达成率}%），时间进度 {时间进度}%，{落后/超额 Npp}
+· 季度净入资达成率 {AUM达成率}%（${AUM实际}M/${AUM目标}M），{超额完成/落后}
+· 周总 PC {周总PC}（▲/▼{WoW}），月度 PC {月度PC}，{达标人数/追赶人数}
+
+**渠道与外呼**
+· 综合 CSAT {CSAT}%（▲/▼{WoW} {达标/未达标}），LC {x}%、Email {y}%
+· Phone CSAT {x}%（▲/▼{WoW} {回升/下滑}）
+· 外呼跟进量 {x}（▲/▼{WoW}）、有效跟进 {x}（▲/▼{WoW}），{全团队外呼量回升/收缩}
+· 渠道工单 {x}（▲/▼{WoW}），{渠道} {x}（▲/▼{WoW}）为主力增量
+```
+
+**规则：**
+- 落后/下滑/预警项用 `<font color="red">**...**</font>` 标红
+- WoW 箭头：上升用 ▲+数值，下降用 ▼-数值
+- 数据来源：报告 HTML 顶部 chip 栏 + Channel Team Summary 表 + Section 二满意度小结
+- 本周 Highlights 区块（HTML 中 Step 1.2）与卡片 Highlights 文本数据必须一致
+
+**推送流程：**
+1. 先发给 Iris 个人（`ou_423989c914515582660dfef99848b0e7`）确认内容
+2. Iris 回复确认后，再推送群（默认参数即群 chat_id）
+
+```bash
+# 发给 Iris 个人（测试用）
+node C:/Users/irisding/us-css-weeklyreport/send_weekly_notify.js ou_423989c914515582660dfef99848b0e7
+
+# 推送群（Iris 确认后）
+node C:/Users/irisding/us-css-weeklyreport/send_weekly_notify.js
+```
