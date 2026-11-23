@@ -12,9 +12,9 @@ const path = require('path');
 const PROFILE        = 'us-ccs';  // appId: cli_aa99822db9b8dbd6
 const IRIS_OPEN_ID   = 'ou_423989c914515582660dfef99848b0e7';
 const GROUP_CHAT_ID  = 'oc_6b53fdf35d29e9203579c4fc7b70acde'; // US CSS Weekly Report 群
-const REPORT_URL = 'https://irisding001.github.io/US-CSS-weekly-report/weekly_report_2026-10-16_1022.html';
+const REPORT_URL = 'https://irisding001.github.io/US-CSS-weekly-report/weekly_report_2026-11-13_1119.html';
 const HISTORY_URL    = 'https://irisding001.github.io/US-CSS-weekly-report/';
-const WEEK_RANGE = 'Oct 16 – Oct 22, 2026';
+const WEEK_RANGE = 'Nov 13 – Nov 19, 2026';
 
 // ── lark-cli invocation (Windows-safe) ──────────────────────────────────────
 const IS_WIN = process.platform === 'win32';
@@ -46,7 +46,12 @@ const card = {
   elements: [
     {
       tag: 'div',
-      text: { tag: 'lark_md', content: '本周报告已更新，含满意度分析及不满意工单分析' }
+      text: { tag: 'lark_md', content: '**📊 本周重点 Highlights**\n\n**业绩进度**\n· 季度 PC 1036 / 1972（52.5%），时间进度 54%，<font color="red">**落后 1.5pp**</font>\n· 季度净入资达成率 71.4%（$17.47M/$24.48M），超额完成\n· 周总 PC 164（▲+37 WoW），月度 PC 374，<font color="red">**9 人全部追赶**</font>\n\n**渠道与外呼**\n· 综合 CSAT 77.6%（▼-6.9pp 未达标），LC 79.1%、Email 50.0%\n· Phone CSAT 90.0%（▲+50pp 回升）\n· 外呼跟进量 2728（▲+487）、有效跟进 582（▲+116），全团队外呼量回升\n· 渠道工单 824（▲+11），Email 296（▲+65）为主力增量' }
+    },
+    { tag: 'hr' },
+    {
+      tag: 'div',
+      text: { tag: 'lark_md', content: '完整报告含 Individual Summary、外呼排名、CSAT 趋势、不满意工单明细、本周重点工作与下周计划' }
     },
     {
       tag: 'action',
